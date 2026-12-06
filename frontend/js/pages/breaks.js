@@ -8,6 +8,19 @@
     const sum = await CU.get(api + "/summary");
     document.getElementById("summary-box").textContent = JSON.stringify(sum, null, 2);
   }
+  async function loadTodo() {
+    const data = await CU.get(api + "/todo");
+    const ok = data.pressable || [];
+    const bad = data.blocked || [];
+    document.getElementById("todo-pressable").innerHTML =
+      "<h3>可开压（温湿齐套）</h3>" + (ok.length
+        ? ok.map(p => `<div class="chip ok">${p.field_no}</div> <span class="muted">温度=${p.temp_c} 湿度=${p.humidity_rh}</span><br/>`).join("")
+        : '<p class="muted">暂无可开压</p>');
+    document.getElementById("todo-blocked").innerHTML =
+      "<h3>阻断（同码）</h3>" + (bad.length
+        ? bad.map(b => `<div class="chip warn">${b.field_no} · ${b.code}</div> <span class="muted">${b.reason || ""}（环境读数：温度=${b.temp_c ?? "空"} 湿度=${b.humidity_rh ?? "空"}）</span><br/>`).join("")
+        : '<p class="muted">暂无阻断</p>');
+  }
   function bind() {
     CU.wireChrome();
     document.getElementById("btn-refresh").onclick = () => refresh().catch((e) => CU.flash(e, true));
@@ -23,6 +36,7 @@
         await refresh();
       } catch (ex) { CU.flash(ex, true); }
     };
+    document.getElementById("btn-todo").onclick = () => loadTodo().catch((e) => CU.flash(e, true));
     document.getElementById("btn-cross").onclick = async () => {
       try {
         const ref = document.getElementById("cross-ref").value.trim();
@@ -35,7 +49,7 @@
   function start() {
     bind();
     setTimeout(async () => {
-      try { await CU.boot(title); await refresh(); }
+      try { await CU.boot(title); await refresh(); await loadTodo(); }
       catch (e) { CU.flash(e, true); }
     }, 50);
   }

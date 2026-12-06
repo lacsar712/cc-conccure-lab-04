@@ -97,6 +97,33 @@ CREATE TABLE IF NOT EXISTS report_issue(
   created_at TEXT,
   updated_at TEXT
 );
+CREATE TABLE IF NOT EXISTS field_env_edge(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  field_no TEXT NOT NULL,
+  edge_kind TEXT NOT NULL,
+  edge_value REAL NOT NULL,
+  ledger_id INTEGER,
+  status TEXT NOT NULL,
+  actor TEXT,
+  created_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_field_env_edge_kind ON field_env_edge(field_no, edge_kind);
+CREATE TABLE IF NOT EXISTS promote_ledger(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  field_no TEXT NOT NULL,
+  intent TEXT NOT NULL,
+  temp_ticket TEXT,
+  temp_value REAL,
+  humidity_ticket TEXT,
+  humidity_value REAL,
+  status TEXT NOT NULL,
+  reject_code TEXT,
+  reject_reason TEXT,
+  actor TEXT,
+  created_at TEXT,
+  updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_promote_ledger_field ON promote_ledger(field_no, id);
 CREATE TABLE IF NOT EXISTS users(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   username TEXT UNIQUE NOT NULL,

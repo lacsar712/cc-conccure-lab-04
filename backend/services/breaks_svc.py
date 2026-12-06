@@ -82,6 +82,65 @@ def search_keyword(kw: str) -> list[dict[str, Any]]:
     return [r for r in rows if kw in "|".join(str(v) for v in r.values())]
 
 
+def todo() -> dict[str, Any]:
+    """破型待办：只读 cure_gate 温湿齐套集合（禁两套读引用并写）。
+
+    可开压 = 正式且温湿齐套且未破型；其余正式/有拒笔的一律同码列入阻断，
+    无湿度升正不得刷成可开压假绿，温度单边不得冒充环境齐套。
+    """
+    from services.cure_gate import ENV_HUMIDITY_MISSING, ENV_TEMP_MISSING, env_complete_set
+
+    env = env_complete_set()
+    with connect() as conn:
+        broken = {
+            r["field_no"]
+            for r in conn.execute("SELECT DISTINCT field_no FROM break_test").fetchall()
+        }
+        rejects = {}
+        for r in conn.execute(
+            """
+            SELECT pl.field_no AS field_no, pl.reject_code AS reject_code, pl.reject_reason AS reject_reason
+            FROM promote_ledger pl
+            WHERE pl.status='已拒'
+              AND pl.id = (SELECT MAX(id) FROM promote_ledger WHERE field_no=pl.field_no AND status='已拒')
+            """
+        ).fetchall():
+            rejects[r["field_no"]] = r
+    pressable: list[dict[str, Any]] = []
+    blocked: list[dict[str, Any]] = []
+    for field_no in sorted(env):
+        e = env[field_no]
+        if field_no in broken:
+            continue
+        if e["field_status"] == "正式" and e["env_complete"]:
+            pressable.append({
+                "field_no": field_no,
+                "temp_c": e["temp_c"],
+                "humidity_rh": e["humidity_rh"],
+                "code": None,
+            })
+            continue
+        rej = rejects.get(field_no)
+        if e["field_status"] == "正式" or rej:
+            code = (rej["reject_code"] if rej else None) or (
+                ENV_HUMIDITY_MISSING if e["humidity_rh"] is None else ENV_TEMP_MISSING
+            )
+            blocked.append({
+                "field_no": field_no,
+                "status": e["field_status"],
+                "temp_c": e["temp_c"],
+                "humidity_rh": e["humidity_rh"],
+                "code": code,
+                "reason": (rej["reject_reason"] if rej else None) or "环境边未齐套，禁止开压",
+            })
+    return {
+        "title": "抗压破型·待办",
+        "pressable": pressable,
+        "blocked": blocked,
+        "note": "破型待办只读温湿齐套集合；温度单边不得冒充环境齐套。",
+    }
+
+
 def summarize() -> dict[str, Any]:
     rows = list_items(500)
     by: dict[str, int] = {}

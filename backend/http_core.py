@@ -128,6 +128,56 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
         except PermissionError:
             return json_bytes({"error": "未登录"}, 401) + (None, None, None)
         return json_bytes(gate.board()) + (None, None, None)
+    if method == "GET" and path == "/api/gate/env-annex":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(gate.env_annex(req.query.get("field_no") or "")) + (None, None, None)
+
+    if method == "POST" and path == "/api/fields/promote":
+        # 升正写口：意图进账册 → 原子升正；缺湿度整笔回滚，三面同码 409
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        from services import fields_svc
+        try:
+            out = fields_svc.promote(
+                str((body or {}).get("field_no") or ""),
+                (body or {}).get("temp_c"),
+                (body or {}).get("humidity_rh"),
+                u["username"],
+            )
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        if not out.get("ok"):
+            return json_bytes(
+                {"error": out.get("reason"), "code": out.get("code"), "field_no": out.get("field_no")},
+                409,
+            ) + (None, None, None)
+        return json_bytes(out) + (None, None, None)
+    if method == "GET" and path == "/api/fields/detail":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        from services import fields_svc
+        try:
+            item_id = int(req.query.get("id") or "0")
+        except ValueError:
+            return json_bytes({"error": "bad id"}, 400) + (None, None, None)
+        item = fields_svc.detail(item_id)
+        if not item:
+            return json_bytes({"error": "记录不存在"}, 404) + (None, None, None)
+        return json_bytes({"item": item}) + (None, None, None)
+    if method == "GET" and path == "/api/breaks/todo":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        from services import breaks_svc
+        return json_bytes(breaks_svc.todo()) + (None, None, None)
 
     from services import API_MAP
     for slug, modname in API_MAP.items():

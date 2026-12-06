@@ -35,6 +35,24 @@
       <pre id="summary-box" class="mono"></pre>
     </section>
     <section class="card">
+      <h2>升正写口（温湿成对）</h2>
+      <form id="promote-form" class="grid-form" data-write-only>
+        <label>field_no<input name="field_no" type="text" required /></label>
+        <label>temp_c<input name="temp_c" type="number" step="0.1" placeholder="缺省取现场温度" /></label>
+        <label>humidity_rh<input name="humidity_rh" type="number" step="0.1" placeholder="湿度必填，缺则整笔回滚" /></label>
+        <button type="submit" data-write-only>升正</button>
+      </form>
+      <p class="muted">缺湿度则升正整笔回滚：正式徽不亮、温湿边零改、拒因落同条件详情，三面同码。</p>
+    </section>
+    <section class="card">
+      <h2>环境附页</h2>
+      <div class="row">
+        <label>field_no<input id="annex-ref" placeholder="同条件编号" /></label>
+        <button type="button" id="btn-annex">联查</button>
+      </div>
+      <pre id="annex-out" class="mono"></pre>
+    </section>
+    <section class="card">
       <h2>联读</h2>
       <div class="row">
         <label>引用键<input id="cross-ref" placeholder="批号/引用" /></label>
